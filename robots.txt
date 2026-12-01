@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://sujithleoaz-star.github.io/sitemap.xml
+
+Sitemap: https://sujithleoaz-star.github.io/Malieakkals/sitemap.xml
