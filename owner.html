@@ -71,7 +71,7 @@ onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('app').hidden=!u;$('bar').hi
 async function load(){
   $('err').textContent='';
   try{
-    const vs=await getDocs(query(collection(db,'visits'),limit(20000)));
+    const vs=await getDocs(collection(db,'visits'));
     let n=0,secs=0;const u=new Set();
     vs.forEach(d=>{const x=d.data();n++;secs+=x.duration||0;u.add(x.vid)});
     $('k1').textContent=u.size;$('k2').textContent=n;$('k3').textContent=fmt(secs);$('k4').textContent=n?fmt(secs/n):'0m 0s';
