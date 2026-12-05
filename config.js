@@ -1,6 +1,6 @@
 /* Edit these settings. Leave a value empty ('') to keep it hidden on the site. */
 var SITE={
-  wa:'916360037765',                          // WhatsApp and phone number: country code, no + sign
+  wa:'918220184023',                          // WhatsApp and phone number: country code, no + sign
   formKey:'PASTE_YOUR_WEB3FORMS_KEY_HERE',    // free key from web3forms.com, enquiries are emailed to you
   years:'',     // for example '8 years'
   gst:'',       // GST number, if you have one
