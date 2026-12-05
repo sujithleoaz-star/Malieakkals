@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // CHANGE THIS to the email you will log in with on owner.html
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == 'OWNER_EMAIL_HERE';
+    }
+
+    // Visit counter: anyone can add a visit and later raise its duration. Only the owner can read.
+    match /visits/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['vid','page','start','duration'])
+        && request.resource.data.vid is string && request.resource.data.vid.size() <= 64
+        && request.resource.data.page is string && request.resource.data.page.size() <= 80
+        && request.resource.data.start == request.time
+        && request.resource.data.duration == 0;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['duration'])
+        && request.resource.data.duration is int
+        && request.resource.data.duration >= resource.data.duration
+        && request.resource.data.duration <= 7200;
+      allow read, delete: if isOwner();
+    }
+
+    // Private feedback (contains email): anyone can send, only the owner can read or change.
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','email','rating','message','createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isOwner();
+    }
+
+    // Public reviews (no email): everyone can read, only the owner can write.
+    match /reviews/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+  }
+}

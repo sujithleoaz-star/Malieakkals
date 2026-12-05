@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0e3b47">
+<title>Owner dashboard – MalieakkaL</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.own{padding:36px 24px 60px}
+.own h1{font-size:clamp(26px,4vw,40px)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.kc{background:var(--card);border-radius:22px;border-top:6px solid var(--yellow);padding:20px 22px}
+.kc strong{display:block;font:800 30px "Unbounded",sans-serif;color:var(--yellow);margin-bottom:4px}
+.kc span{font-size:15px;opacity:.8}
+.pn{background:var(--card);border-radius:26px;padding:24px 26px;margin-top:24px}
+.pn h2{font-size:24px;max-width:none}.pn h2 small{font:500 15px "DM Sans",sans-serif;opacity:.7}
+.it{display:flex;justify-content:space-between;gap:16px;border-top:2px solid rgba(127,127,127,.25);padding:16px 0}
+.it:first-of-type{margin-top:14px}
+.it b{font-family:"Unbounded",sans-serif;font-size:15px}.it small{opacity:.75}
+.it p{margin:6px 0 0}.st{color:var(--yellow);letter-spacing:2px}
+.ac{display:flex;gap:8px;align-items:flex-start;flex-shrink:0}
+.sm{padding:8px 16px;font:700 13px "DM Sans",sans-serif;text-transform:uppercase;border-radius:99px;border:2px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}
+.sm.red{border-color:var(--yellow);color:var(--yellow)}.sm.on{background:var(--yellow);border-color:var(--yellow);color:#fff}
+.hero .sm{color:#fff;border-color:#fff}
+#bar{display:flex;gap:10px}
+.lg{max-width:440px;margin-top:20px}
+@media (max-width:900px){.kp{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.kp{grid-template-columns:1fr}.it{flex-direction:column}}
+</style></head>
+<body>
+<div class="hero"><div class="wrap"><header>
+  <a class="logo" href="index.html"><img src="logo.svg" width="44" height="44" alt="">Malieakka<b>L</b></a>
+  <div id="bar" hidden><button class="sm" id="rf">Refresh</button><button class="sm" id="lo">Log out</button></div>
+</header><div style="height:24px"></div></div></div>
+
+<main class="wrap own">
+  <section id="login" style="padding:0">
+    <h1>Owner login</h1>
+    <form class="form lg" id="lf"><div class="full"><label for="em">Email</label><input id="em" type="email" required autocomplete="username"></div>
+    <div class="full"><label for="pw">Password</label><input id="pw" type="password" required autocomplete="current-password"></div>
+    <div class="full"><button class="btn" type="submit" style="background:var(--yellow)">Log in</button><p class="msg" id="le" role="status"></p></div></form>
+  </section>
+  <section id="app" hidden style="padding:0">
+    <h1>Dashboard</h1><p class="msg" id="err"></p>
+    <div class="kp">
+      <div class="kc"><strong id="k1">–</strong><span>Visitors (unique)</span></div>
+      <div class="kc"><strong id="k2">–</strong><span>Total visits</span></div>
+      <div class="kc"><strong id="k3">–</strong><span>Total time spent</span></div>
+      <div class="kc"><strong id="k4">–</strong><span>Average time per visit</span></div>
+    </div>
+    <div class="pn"><h2>Feedback <small id="fc"></small></h2><p class="note" style="opacity:.75">The latest 20 are kept. When a 21st arrives, the oldest is removed the next time you open this page. Use “Show on website” to put a comment in the home page feedback section.</p><div id="fl"></div></div>
+    <div class="pn"><h2>Showing on the website</h2><div id="sl"></div></div>
+  </section>
+</main>
+
+<script type="module">
+import {app,db,collection,getDocs,query,limit,doc,setDoc,deleteDoc} from './fb.js';
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const auth=getAuth(app),$=i=>document.getElementById(i);let cache={},shown={};
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+'h ':'')+m+'m '+(s%60)+'s'};
+const when=d=>d&&d.toDate?d.toDate().toLocaleString('en-GB'):'';
+const ts=x=>(x.createdAt&&x.createdAt.seconds)||0;
+$('lf').onsubmit=async e=>{e.preventDefault();$('le').textContent='Logging in…';
+  try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);$('le').textContent=''}
+  catch(x){$('le').textContent='Wrong email or password.'}};
+$('lo').onclick=()=>signOut(auth);$('rf').onclick=()=>load();
+onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('app').hidden=!u;$('bar').hidden=!u;if(u){localStorage.setItem('mk_owner','1');load()}});
+async function load(){
+  $('err').textContent='';
+  try{
+    const vs=await getDocs(query(collection(db,'visits'),limit(20000)));
+    let n=0,secs=0;const u=new Set();
+    vs.forEach(d=>{const x=d.data();n++;secs+=x.duration||0;u.add(x.vid)});
+    $('k1').textContent=u.size;$('k2').textContent=n;$('k3').textContent=fmt(secs);$('k4').textContent=n?fmt(secs/n):'0m 0s';
+    const fs=await getDocs(collection(db,'feedback'));
+    let items=fs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>ts(b)-ts(a));
+    for(const o of items.slice(20)){await deleteDoc(doc(db,'feedback',o.id));await deleteDoc(doc(db,'reviews',o.id))}
+    items=items.slice(0,20);cache={};items.forEach(o=>cache[o.id]=o);
+    const rs=await getDocs(collection(db,'reviews'));shown={};
+    rs.forEach(d=>shown[d.id]=d.data());
+    render(items);
+  }catch(x){$('err').textContent='Could not load data. Check that you are logged in with the owner email and that the Firestore rules are published.'}
+}
+function render(items){
+  $('fc').textContent='('+items.length+' / 20)';
+  $('fl').innerHTML=items.length?items.map(o=>'<div class="it"><div><b>'+esc(o.name)+'</b> <small>· '+esc(o.email)+' · '+when(o.createdAt)+'</small><br><span class="st">'+'★'.repeat(o.rating|0)+'</span><p>'+esc(o.message)+'</p></div><div class="ac"><button class="sm'+(shown[o.id]?' on':'')+'" data-a="'+(shown[o.id]?'hide':'show')+'" data-id="'+o.id+'">'+(shown[o.id]?'Hide from website':'Show on website')+'</button><button class="sm red" data-a="del" data-id="'+o.id+'">Delete</button></div></div>').join(''):'<p class="note">No feedback yet.</p>';
+  const s=Object.entries(shown).sort((a,b)=>ts(b[1])-ts(a[1]));
+  $('sl').innerHTML=s.length?s.map(([id,r])=>'<div class="it"><div><b>'+esc(r.name)+'</b><br><span class="st">'+'★'.repeat(r.rating|0)+'</span><p>'+esc(r.message)+'</p></div><div class="ac"><button class="sm" data-a="hide" data-id="'+id+'">Remove</button></div></div>').join(''):'<p class="note">Nothing is shown on the website yet.</p>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a,o=cache[id];b.disabled=true;
+  try{
+    if(a==='show'&&o)await setDoc(doc(db,'reviews',id),{name:o.name,rating:o.rating,message:o.message,createdAt:o.createdAt});
+    if(a==='hide')await deleteDoc(doc(db,'reviews',id));
+    if(a==='del'){if(!confirm('Delete this feedback?')){b.disabled=false;return}await deleteDoc(doc(db,'feedback',id));await deleteDoc(doc(db,'reviews',id))}
+    await load();
+  }catch(x){$('err').textContent='That action failed. Please try again.';b.disabled=false}
+});
+</script>
+</body></html>
