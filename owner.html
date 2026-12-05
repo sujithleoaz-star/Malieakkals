@@ -82,7 +82,7 @@ async function load(){
     const rs=await getDocs(collection(db,'reviews'));shown={};
     rs.forEach(d=>shown[d.id]=d.data());
     render(items);
-  }catch(x){$('err').textContent='Could not load data. Check that you are logged in with the owner email and that the Firestore rules are published.'}
+  }catch(x){console.error(x);$('err').textContent='Could not load data ['+(x.code||x.message)+']. Check that you are logged in with the owner email and that the Firestore rules are published.'}
 }
 function render(items){
   $('fc').textContent='('+items.length+' / 20)';
